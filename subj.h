@@ -11,25 +11,44 @@ enum BodyType {
 
 class Base : public Item {
 protected:
-    BodyType type;
     std::string name;
     double mass;
     double diameter;
 
 public:
-    Base(BodyType t = btStar);
+    Base();
+    virtual ~Base() {}
 
-    BodyType GetType() const { return type; }
+    virtual BodyType GetType() const = 0;
     const std::string& GetName() const { return name; }
     double GetMass() const { return mass; }
     double GetDiameter() const { return diameter; }
 
-    void Print();
-    void Input();
-    bool HasDistanceToEarth(double& outDist) const;
-    bool IsInDistanceRange(double minDist, double maxDist) const;
-    const std::string* GetStarSystemName() const;
-    bool GetOrbitDiameter(double& outOrbit) const;
+    virtual void Print() const = 0;
+    virtual void Input() = 0;
+
+    virtual bool HasDistanceToEarth(double& outDist) const {
+        (void)outDist;
+        return false;
+    }
+
+    virtual bool HasOrbitDiameter(double& outOrbit) const {
+        (void)outOrbit;
+        return false;
+    }
+
+    virtual const std::string* GetStarSystemName() const {
+        return nullptr;
+    }
+
+    // Сравнение двух объектов по названию для сортировки
+    virtual bool IsGreaterByName(const Base& other) const {
+        return name > other.name;
+    }
+
+    bool HasName(const std::string& targetName) const {
+        return name == targetName;
+    }
 };
 
 class Star : public Base {
@@ -41,12 +60,13 @@ private:
 public:
     Star();
 
+    BodyType GetType() const override { return btStar; }
     double GetSurfaceTemp() const { return surfaceTemp; }
     double GetMagnitude() const { return magnitude; }
-    double GetDistanceToEarth() const { return distanceToEarth; }
 
-    void Print();
-    void Input();
+    void Print() const override;
+    void Input() override;
+    bool HasDistanceToEarth(double& outDist) const override;
 };
 
 class Planet : public Base {
@@ -57,19 +77,21 @@ private:
 public:
     Planet();
 
+    BodyType GetType() const override { return btPlanet; }
     const std::string& GetStarSystem() const { return starSystem; }
-    double GetOrbitDiameter() const { return orbitDiameter; }
 
-    void Print();
-    void Input();
+    void Print() const override;
+    void Input() override;
+    bool HasOrbitDiameter(double& outOrbit) const override;
+    const std::string* GetStarSystemName() const override;
 };
 
 class SubjList : public List {
 public:
-    void PrintAll();
-    void PrintByType(BodyType t);
-    void FindByName(const std::string& targetName);
-    void FindByDistanceRange(double minDist, double maxDist);
+    void PrintAll() const;
+    void PrintByType(BodyType t) const;
+    void FindByName(const std::string& targetName) const;
+    void FindByDistanceRange(double minDist, double maxDist) const;
     void SortStarsWithPlanets();
 };
 

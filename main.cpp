@@ -137,7 +137,6 @@ int main() {
                 catalog.Clear();
                 std::cout << "Список очищен.\n";
                 break;
-                
             default:
                 std::cout << "Неверная команда.\n";
                 break;

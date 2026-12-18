@@ -13,7 +13,7 @@ private:
 
 public:
     Item();
-    ~Item();
+    virtual ~Item();
 
     Item* Prev() const { return prev; }
     Item* Next() const { return next; }

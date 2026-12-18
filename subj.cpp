@@ -20,72 +20,13 @@ namespace {
 
 // Base
 
-Base::Base(BodyType t)
-    : type(t), name(""), mass(0.0), diameter(0.0) {}
-
-void Base::Print() {
-    switch (type) {
-        case btStar:
-            ((Star*)this)->Print();
-            break;
-        case btPlanet:
-            ((Planet*)this)->Print();
-            break;
-        default:
-            std::cout << "[Неизвестный тип небесного тела]\n";
-            break;
-    }
-}
-
-void Base::Input() {
-    switch (type) {
-        case btStar:
-            ((Star*)this)->Input();
-            break;
-        case btPlanet:
-            ((Planet*)this)->Input();
-            break;
-        default:
-            std::cout << "Ошибка: неизвестный тип объекта для ввода.\n";
-            break;
-    }
-}
-
-bool Base::HasDistanceToEarth(double& outDist) const {
-    if (type == btStar) {
-        outDist = ((const Star*)this)->GetDistanceToEarth();
-        return true;
-    }
-    return false;
-}
-
-bool Base::IsInDistanceRange(double minDist, double maxDist) const {
-    double dist = 0.0;
-    if (!HasDistanceToEarth(dist)) {
-        return false;
-    }
-    return dist >= minDist && dist <= maxDist;
-}
-
-const std::string* Base::GetStarSystemName() const {
-    if (type == btPlanet) {
-        return &((const Planet*)this)->GetStarSystem();
-    }
-    return nullptr;
-}
-
-bool Base::GetOrbitDiameter(double& outOrbit) const {
-    if (type == btPlanet) {
-        outOrbit = ((const Planet*)this)->GetOrbitDiameter();
-        return true;
-    }
-    return false;
-}
+Base::Base()
+    : name(""), mass(0.0), diameter(0.0) {}
 
 // Star
 
 Star::Star()
-    : Base(btStar), surfaceTemp(0.0), magnitude(0.0), distanceToEarth(0.0) {}
+    : Base(), surfaceTemp(0.0), magnitude(0.0), distanceToEarth(0.0) {}
 
 void Star::Input() {
     std::cout << "Название звезды: ";
@@ -117,7 +58,7 @@ void Star::Input() {
     }
 }
 
-void Star::Print() {
+void Star::Print() const {
     std::cout << "[Звезда] \"" << name << "\""
               << " | масса: " << mass
               << " | диаметр: " << diameter
@@ -126,10 +67,15 @@ void Star::Print() {
               << " | расст. до Земли: " << distanceToEarth << '\n';
 }
 
+bool Star::HasDistanceToEarth(double& outDist) const {
+    outDist = distanceToEarth;
+    return true;
+}
+
 // Planet
 
 Planet::Planet()
-    : Base(btPlanet), starSystem(""), orbitDiameter(0.0) {}
+    : Base(), starSystem(""), orbitDiameter(0.0) {}
 
 void Planet::Input() {
     std::cout << "Название планеты: ";
@@ -154,7 +100,7 @@ void Planet::Input() {
     }
 }
 
-void Planet::Print() {
+void Planet::Print() const {
     std::cout << "[Планета] \"" << name << "\""
               << " | масса: " << mass
               << " | диаметр: " << diameter
@@ -162,21 +108,33 @@ void Planet::Print() {
               << " | диам. орбиты: " << orbitDiameter << '\n';
 }
 
+bool Planet::HasOrbitDiameter(double& outOrbit) const {
+    outOrbit = orbitDiameter;
+    return true;
+}
+
+const std::string* Planet::GetStarSystemName() const {
+    return &starSystem;
+}
+
 // SubjList
 
-void SubjList::PrintAll() {
+void SubjList::PrintAll() const {
     if (!Head()) {
         std::cout << "Список пуст.\n";
         return;
     }
     int idx = 0;
     for (Item* cur = Head(); cur; cur = cur->Next()) {
-        std::cout << idx++ << ". ";
-        ((Base*)cur)->Print();
+        Base* b = dynamic_cast<Base*>(cur);
+        if (b) {
+            std::cout << idx++ << ". ";
+            b->Print();
+        }
     }
 }
 
-void SubjList::PrintByType(BodyType t) {
+void SubjList::PrintByType(BodyType t) const {
     if (!Head()) {
         std::cout << "Список пуст.\n";
         return;
@@ -184,8 +142,8 @@ void SubjList::PrintByType(BodyType t) {
     bool found = false;
     int idx = 0;
     for (Item* cur = Head(); cur; cur = cur->Next()) {
-        Base* b = (Base*)cur;
-        if (b->GetType() == t) {
+        Base* b = dynamic_cast<Base*>(cur);
+        if (b && b->GetType() == t) {
             std::cout << idx++ << ". ";
             b->Print();
             found = true;
@@ -196,12 +154,12 @@ void SubjList::PrintByType(BodyType t) {
     }
 }
 
-void SubjList::FindByName(const std::string& targetName) {
+void SubjList::FindByName(const std::string& targetName) const {
     bool found = false;
     int idx = 0;
     for (Item* cur = Head(); cur; cur = cur->Next()) {
-        Base* b = (Base*)cur;
-        if (b->GetName() == targetName) {
+        Base* b = dynamic_cast<Base*>(cur);
+        if (b && b->HasName(targetName)) {
             std::cout << "Индекс " << idx << ": ";
             b->Print();
             found = true;
@@ -213,7 +171,7 @@ void SubjList::FindByName(const std::string& targetName) {
     }
 }
 
-void SubjList::FindByDistanceRange(double minDist, double maxDist) {
+void SubjList::FindByDistanceRange(double minDist, double maxDist) const {
     if (minDist > maxDist) {
         double tmp = minDist;
         minDist = maxDist;
@@ -223,21 +181,24 @@ void SubjList::FindByDistanceRange(double minDist, double maxDist) {
     bool found = false;
     int idx = 0;
     for (Item* cur = Head(); cur; cur = cur->Next()) {
-        Base* b = (Base*)cur;
-        bool matched = false;
-        double starDist = 0.0;
+        Base* b = dynamic_cast<Base*>(cur);
+        if (!b) {
+            ++idx;
+            continue;
+        }
 
-        if (b->GetType() == btStar) {
-            matched = b->IsInDistanceRange(minDist, maxDist);
-        } else if (b->GetType() == btPlanet) {
+        bool matched = false;
+        double dist = 0.0;
+
+        if (b->HasDistanceToEarth(dist)) {
+            matched = (dist >= minDist && dist <= maxDist);
+        } else {
             const std::string* sysName = b->GetStarSystemName();
             if (sysName && !sysName->empty()) {
                 for (Item* sCur = Head(); sCur; sCur = sCur->Next()) {
-                    Base* sb = (Base*)sCur;
-                    if (sb->GetType() == btStar && sb->GetName() == *sysName) {
-                        if (sb->HasDistanceToEarth(starDist)) {
-                            matched = (starDist >= minDist && starDist <= maxDist);
-                        }
+                    Base* sb = dynamic_cast<Base*>(sCur);
+                    if (sb && sb->HasName(*sysName) && sb->HasDistanceToEarth(dist)) {
+                        matched = (dist >= minDist && dist <= maxDist);
                         break;
                     }
                 }
@@ -247,9 +208,10 @@ void SubjList::FindByDistanceRange(double minDist, double maxDist) {
         if (matched) {
             std::cout << "Индекс " << idx << ": ";
             b->Print();
-            if (b->GetType() == btPlanet) {
-                std::cout << "   (расстояние до Земли взято от звезды \"" << *b->GetStarSystemName()
-                          << "\": " << starDist << ")\n";
+            if (!b->HasDistanceToEarth(dist)) {
+                const std::string* sysName = b->GetStarSystemName();
+                std::cout << "   (расстояние до Земли взято от звезды \"" << *sysName
+                          << "\": " << dist << ")\n";
             }
             found = true;
         }
@@ -275,7 +237,7 @@ void SubjList::SortStarsWithPlanets() {
     Base** items = new Base*[total];
     int n = 0;
     while (Head()) {
-        items[n++] = (Base*)Remove(0);
+        items[n++] = dynamic_cast<Base*>(Remove(0));
     }
 
     Base** stars = new Base*[n];
@@ -284,6 +246,7 @@ void SubjList::SortStarsWithPlanets() {
     int planetCount = 0;
 
     for (int i = 0; i < n; ++i) {
+        if (!items[i]) continue;
         if (items[i]->GetType() == btStar) {
             stars[starCount++] = items[i];
         } else {
@@ -294,7 +257,7 @@ void SubjList::SortStarsWithPlanets() {
     // сортируем звезды по алфавиту
     for (int i = 0; i < starCount; ++i) {
         for (int j = i + 1; j < starCount; ++j) {
-            if (stars[j]->GetName() < stars[i]->GetName()) {
+            if (stars[i]->IsGreaterByName(*stars[j])) {
                 Base* tmp = stars[i];
                 stars[i] = stars[j];
                 stars[j] = tmp;
@@ -306,14 +269,16 @@ void SubjList::SortStarsWithPlanets() {
     bool* planetPlaced = new bool[planetCount];
     for (int i = 0; i < planetCount; ++i) {
         planetPlaced[i] = false;
+        double orbI = 0.0;
+        if (!planets[i]->HasOrbitDiameter(orbI)) continue;
+
         for (int j = i + 1; j < planetCount; ++j) {
-            double orbI = 0.0, orbJ = 0.0;
-            planets[i]->GetOrbitDiameter(orbI);
-            planets[j]->GetOrbitDiameter(orbJ);
-            if (orbJ < orbI) {
+            double orbJ = 0.0;
+            if (planets[j]->HasOrbitDiameter(orbJ) && orbJ < orbI) {
                 Base* tmp = planets[i];
                 planets[i] = planets[j];
                 planets[j] = tmp;
+                planets[i]->HasOrbitDiameter(orbI);
             }
         }
     }
