@@ -42,12 +42,23 @@ public:
     }
 
     // Сравнение двух объектов по названию для сортировки
-    virtual bool IsGreaterByName(const Base& other) const {
+    virtual bool operator>(const Base& other) const {
         return name > other.name;
     }
 
     bool HasName(const std::string& targetName) const {
         return name == targetName;
+    }
+
+	// Сравнение объекта со значением (для поиска по интервалу)
+    virtual bool operator>=(double value) const {
+        (void)value;
+        return false;
+    }
+
+    virtual bool operator<=(double value) const {
+        (void)value;
+        return false;
     }
 };
 
@@ -67,6 +78,9 @@ public:
     void Print() const override;
     void Input() override;
     bool HasDistanceToEarth(double& outDist) const override;
+
+    bool operator>=(double value) const override;
+    bool operator<=(double value) const override;
 };
 
 class Planet : public Base {
@@ -88,6 +102,9 @@ public:
 
 class SubjList : public List {
 public:
+    // Перегрузка операции индексирования
+    Base& operator[](int index) const;
+
     void PrintAll() const;
     void PrintByType(BodyType t) const;
     void FindByName(const std::string& targetName) const;
