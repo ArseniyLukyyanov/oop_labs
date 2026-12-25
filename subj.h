@@ -18,6 +18,7 @@ protected:
 
 public:
     Base(BodyType t = btStar);
+    static Base* Create(BodyType t);
 
     BodyType GetType() const { return type; }
     const std::string& GetName() const { return name; }
@@ -28,7 +29,7 @@ public:
     void Input();
     bool HasDistanceToEarth(double& outDist) const;
     bool IsInDistanceRange(double minDist, double maxDist) const;
-    const std::string* GetStarSystemName() const;
+    const std::string& GetStarSystemName() const;
     bool GetOrbitDiameter(double& outOrbit) const;
 };
 

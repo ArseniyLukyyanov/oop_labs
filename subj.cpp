@@ -1,6 +1,8 @@
 #include "subj.h"
 #include <iostream>
 #include <limits>
+#include <algorithm>
+#include <vector>
 
 namespace {
     void ClearInputLine() {
@@ -22,6 +24,17 @@ namespace {
 
 Base::Base(BodyType t)
     : type(t), name(""), mass(0.0), diameter(0.0) {}
+
+Base* Base::Create(BodyType t) {
+    switch (t) {
+        case btStar:
+            return new Star();
+        case btPlanet:
+            return new Planet();
+        default:
+            return nullptr;
+    }
+}
 
 void Base::Print() {
     switch (type) {
@@ -60,18 +73,18 @@ bool Base::HasDistanceToEarth(double& outDist) const {
 }
 
 bool Base::IsInDistanceRange(double minDist, double maxDist) const {
-    double dist = 0.0;
-    if (!HasDistanceToEarth(dist)) {
+    if (type == btPlanet) {
         return false;
     }
+    double dist = ((const Star*)this)->GetDistanceToEarth();
     return dist >= minDist && dist <= maxDist;
 }
 
-const std::string* Base::GetStarSystemName() const {
+const std::string& Base::GetStarSystemName() const {
     if (type == btPlanet) {
-        return &((const Planet*)this)->GetStarSystem();
+        return ((const Planet*)this)->GetStarSystem();
     }
-    return nullptr;
+    return name;
 }
 
 bool Base::GetOrbitDiameter(double& outOrbit) const {
@@ -224,33 +237,9 @@ void SubjList::FindByDistanceRange(double minDist, double maxDist) {
     int idx = 0;
     for (Item* cur = Head(); cur; cur = cur->Next()) {
         Base* b = (Base*)cur;
-        bool matched = false;
-        double starDist = 0.0;
-
-        if (b->GetType() == btStar) {
-            matched = b->IsInDistanceRange(minDist, maxDist);
-        } else if (b->GetType() == btPlanet) {
-            const std::string* sysName = b->GetStarSystemName();
-            if (sysName && !sysName->empty()) {
-                for (Item* sCur = Head(); sCur; sCur = sCur->Next()) {
-                    Base* sb = (Base*)sCur;
-                    if (sb->GetType() == btStar && sb->GetName() == *sysName) {
-                        if (sb->HasDistanceToEarth(starDist)) {
-                            matched = (starDist >= minDist && starDist <= maxDist);
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (matched) {
+        if (b->IsInDistanceRange(minDist, maxDist)) {
             std::cout << "Индекс " << idx << ": ";
             b->Print();
-            if (b->GetType() == btPlanet) {
-                std::cout << "   (расстояние до Земли взято от звезды \"" << *b->GetStarSystemName()
-                          << "\": " << starDist << ")\n";
-            }
             found = true;
         }
         ++idx;
@@ -267,83 +256,35 @@ void SubjList::SortStarsWithPlanets() {
         return;
     }
 
-    int total = 0;
-    for (Item* cur = Head(); cur; cur = cur->Next()) {
-        ++total;
-    }
-
-    Base** items = new Base*[total];
-    int n = 0;
+    std::vector<Base*> items;
     while (Head()) {
-        items[n++] = (Base*)Remove(0);
+        items.push_back((Base*)Remove(0));
     }
 
-    Base** stars = new Base*[n];
-    Base** planets = new Base*[n];
-    int starCount = 0;
-    int planetCount = 0;
+    auto compare = [](const Base* a, const Base* b) {
+        const std::string& sysA = a->GetStarSystemName();
+        const std::string& sysB = b->GetStarSystemName();
 
-    for (int i = 0; i < n; ++i) {
-        if (items[i]->GetType() == btStar) {
-            stars[starCount++] = items[i];
-        } else {
-            planets[planetCount++] = items[i];
+        if (sysA != sysB) {
+            return sysA < sysB;
         }
-    }
+        if (a->GetType() != b->GetType()) {
+            return a->GetType() == btStar;
+        }
+        if (a->GetType() == btPlanet) {
+            double orbA = 0.0, orbB = 0.0;
+            a->GetOrbitDiameter(orbA);
+            b->GetOrbitDiameter(orbB);
+            return orbA < orbB;
+        }
+        return false;
+    };
 
-    // сортируем звезды по алфавиту
-    for (int i = 0; i < starCount; ++i) {
-        for (int j = i + 1; j < starCount; ++j) {
-            if (stars[j]->GetName() < stars[i]->GetName()) {
-                Base* tmp = stars[i];
-                stars[i] = stars[j];
-                stars[j] = tmp;
-            }
-        }
-    }
+    std::sort(items.begin(), items.end(), compare);
 
-    // сортируем планеты по диаметру орбиты по возрастанию
-    bool* planetPlaced = new bool[planetCount];
-    for (int i = 0; i < planetCount; ++i) {
-        planetPlaced[i] = false;
-        for (int j = i + 1; j < planetCount; ++j) {
-            double orbI = 0.0, orbJ = 0.0;
-            planets[i]->GetOrbitDiameter(orbI);
-            planets[j]->GetOrbitDiameter(orbJ);
-            if (orbJ < orbI) {
-                Base* tmp = planets[i];
-                planets[i] = planets[j];
-                planets[j] = tmp;
-            }
-        }
+    for (Base* b : items) {
+        Add(b);
     }
-	
-	// каждая звезда и следом за ней планеты её системы
-    for (int i = 0; i < starCount; ++i) {
-        Add(stars[i]);
-        const std::string& sName = stars[i]->GetName();
-        for (int p = 0; p < planetCount; ++p) {
-            if (!planetPlaced[p]) {
-                const std::string* pStar = planets[p]->GetStarSystemName();
-                if (pStar && *pStar == sName) {
-                    Add(planets[p]);
-                    planetPlaced[p] = true;
-                }
-            }
-        }
-    }
-	
-	// планеты без звезды добавляются в конец
-    for (int p = 0; p < planetCount; ++p) {
-        if (!planetPlaced[p]) {
-            Add(planets[p]);
-        }
-    }
-
-    delete[] planetPlaced;
-    delete[] planets;
-    delete[] stars;
-    delete[] items;
 
     std::cout << "Список отсортирован: звезды по алфавиту, за каждой - планеты по диаметру орбиты.\n";
 }

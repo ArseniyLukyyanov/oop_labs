@@ -63,18 +63,22 @@ int main() {
 
         switch (choice) {
             case 1: {
-                Star* s = new Star();
-                s->Input();
-                catalog.Add(s);
-                std::cout << "Звезда добавлена.\n";
+                Base* s = Base::Create(btStar);
+                if (s) {
+                        s->Input();
+                    catalog.Add(s);
+                    std::cout << "Звезда добавлена.\n";
+                }
                 break;
             }
             
             case 2: {
-                Planet* p = new Planet();
-                p->Input();
-                catalog.Add(p);
-                std::cout << "Планета добавлена.\n";
+                Base* p = Base::Create(btPlanet);
+                if (p) {
+                    p->Input();
+                    catalog.Add(p);
+                    std::cout << "Планета добавлена.\n";
+                }
                 break;
             }
             
