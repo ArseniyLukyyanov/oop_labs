@@ -64,7 +64,11 @@ void List::Insert(Item* item, int index) {
         Add(item);
         return;
     }
-    if (index <= 0) {
+	if (index < 0) {
+        Add(item); // Вставка в отрицательную позицию выполняется как Add
+        return;
+    }
+    if (index == 0) {
         item->owner = this;
         item->prev = nullptr;
         item->next = head;
@@ -89,8 +93,6 @@ void List::Clear() {
     while (head) {
         Item* tmp = head;
         head = head->next;
-        tmp->prev = tmp->next = nullptr;
-        tmp->owner = nullptr;
         delete tmp;
     }
     tail = nullptr;
