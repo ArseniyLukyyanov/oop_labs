@@ -64,18 +64,18 @@ void List::Insert(Item* item, int index) {
         Add(item);
         return;
     }
-	if (index < 0) {
-        Add(item); // Вставка в отрицательную позицию выполняется как Add
-        return;
-    }
-    if (index == 0) {
-        item->owner = this;
-        item->prev = nullptr;
-        item->next = head;
-        head->prev = item;
-        head = item;
-        return;
-    }
+	if (index < 0) { //
+        Add(item); //_ Вставка в отрицательную позицию выполняется как Add
+        return; //
+    } //
+    if (index == 0) { //
+        item->owner = this; //
+        item->prev = nullptr; //
+        item->next = head; //
+        head->prev = item; //
+        head = item; //
+        return; //
+    } //
     Item* before = GetItem(index - 1);
     if (!before) {
         Add(item);
@@ -89,14 +89,14 @@ void List::Insert(Item* item, int index) {
     before->next = item;
 }
 
-void List::Clear() {
-    while (head) {
-        Item* tmp = head;
-        head = head->next;
-        delete tmp;
-    }
-    tail = nullptr;
-}
+void List::Clear() { //
+    while (head) { //
+        Item* tmp = head; //
+        head = head->next; //
+        delete tmp; //
+    } //
+    tail = nullptr; //
+} //
 
 int List::GetIndex(const Item* item) const {
     int i = 0;
