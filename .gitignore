@@ -1,0 +1,9 @@
+*.exe
+*.o
+*.obj
+*.layout
+*.depend
+Makefile.win
+.vs/
+bin/
+obj/
