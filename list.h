@@ -1,26 +1,45 @@
 #ifndef LIST_H
 #define LIST_H
 
-#include <stdio.h>
-#include <stdlib.h>
+class List;
 
-typedef struct Item {
-    struct Item* prev;
-    struct Item* next;
-} Item;
+class Item {
+private:
+    Item* prev;
+    Item* next;
+    List* owner;
 
-typedef struct List {
+    friend class List;
+
+public:
+    Item();
+    ~Item();
+
+    Item* Prev() const { return prev; }
+    Item* Next() const { return next; }
+};
+
+class List {
+private:
     Item* head;
     Item* tail;
-} List;
+    friend class Item;
 
-void  Add(List* list, Item* item);
-void  Insert(List* list, Item* item, int index);
-Item* Remove(List* list, int index);
-void  Delete(List* list, int index);
-Item* GetItem(const List* list, int index);
-int   GetIndex(const List* list, const Item* item);
-int   Count(const List* list);
-void  Clear(List* list);
+public:
+    List();
+    ~List();
+
+    void Add(Item* item);
+    void Insert(Item* item, int index);
+    Item* Remove(int index);
+    void Delete(int index);
+    Item* GetItem(int index) const;
+    int GetIndex(const Item* item) const;
+    int Count() const;
+    void Clear();
+
+    Item* Head() const { return head; }
+    Item* Tail() const { return tail; }
+};
 
 #endif
